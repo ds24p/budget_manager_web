@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <title>Add Expense</title>
+  </head>
+  <body>
+    <header>
+      <nav class="navbar-custom" aria-label="Main navigation">
+        <div class="container d-flex justify-content-between align-items-center">
+
+          <a href="homepage.html" class="navbar-brand"></a>
+
+          <ul class="nav d-none d-lg-flex">
+          <li class="nav-item"><a class="nav-link text-white active" href="add_income.html">Add Income</a></li>
+          <li class="nav-item"><a class="nav-link text-white active" href="add_expense.html">Add Expense</a></li>
+          <li class="nav-item"><a class="nav-link text-white active" href="dashboard.html">View Balance</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="log_in.html">Settings</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="sign_up.html">Log out</a></li>
+          </ul>
+
+          <div class="hamburger d-lg-none">
+            <button class="openMenu" aria-label="Open menu">
+              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="white">
+                <path d="M3 6h18M3 12h18M3 18h18" stroke="white" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <div class="overlay"></div>
+
+    <nav class="mobileMenu">
+      <button class="closeMenu" aria-label="Close menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="white" viewBox="0 0 24 24">
+          <path d="M6 6l12 12M6 18L18 6" stroke="white" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <ul>
+        <li><a href="add_income.html">Add Income</a></li>
+        <li><a href="add_expense.html">Add Expense</a></li>
+        <li><a href="dashboard.html">View Balance</a></li>
+        <li><a href="log_in.html">Settings</a></li>
+        <li><a href="sign_up.html">Log out</a></li>
+      </ul>
+    </nav>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="budget-hero text-center">
+        <h1 class="display-5 fw-bold">Add Expense</h1>
+        <div class="col-lg-8 mx-auto">
+          <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <form id="expenseForm" class="needs-validation" novalidate>
+              <div class="mb-3">
+                <label for="amount" class="form-label">Amount (€)</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="amount"
+                  placeholder="Enter amount"
+                  required
+                  min="0.01"
+                  step="0.01"
+                />
+                <div class="invalid-feedback">Please enter a valid amount.</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="date" class="form-label">Date</label>
+                <input type="date" class="form-control" id="date" required />
+                <div class="invalid-feedback">Please select a date.</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="paymentMethod" class="form-label">Payment Method</label>
+                <select class="form-select" id="paymentMethod" required>
+                  <option value="" disabled selected>Select payment method</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Debit Card">Debit Card</option>
+                  <option value="Credit Card">Credit Card</option>
+                </select>
+                <div class="invalid-feedback">
+                  Please select a payment method.
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select" id="category" required>
+                  <option value="" disabled selected>Select category</option>
+                  <option value="Food">Food</option>
+                  <option value="Housing">Housing</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Telecommunication">Telecommunication</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Clothing">Clothing</option>
+                  <option value="Hygiene">Hygiene</option>
+                  <option value="Children">Children</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Trip">Trip</option>
+                  <option value="Training">Training</option>
+                  <option value="Books">Books</option>
+                  <option value="Savings">Savings</option>
+                  <option value="Retirement">Retirement</option>
+                  <option value="Debt Repayment">Debt Repayment</option>
+                  <option value="Donation">Donation</option>
+                  <option value="Other Expenses">Other Expenses</option>
+                </select>
+                <div class="invalid-feedback">Please select a category.</div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Add Expense</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+      crossorigin="anonymous"
+    ></script>
+    <script src="script_addExpense.js"></script>
+    <script src="menu.js"></script>
+  </body>
+</html>
