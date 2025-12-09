@@ -76,6 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $connection->query("INSERT INTO expenses_category_assigned_to_users (user_id, name)
                         SELECT $user_id, name FROM expenses_category_default");
 
+                    $connection->query("INSERT INTO payment_methods_assigned_to_users (user_id, name)
+                        SELECT $user_id, name FROM payment_methods_default");
+
                     $_SESSION['successfull_registration'] = true;
                     header('Location: dashboard.php');
                     exit();
