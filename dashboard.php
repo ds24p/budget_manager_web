@@ -1,3 +1,15 @@
+<?php
+
+	session_start();
+	
+	if (!isset($_SESSION['logged']))
+	{
+		header('Location: homepage.php');
+		exit();
+	}
+	
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,11 +32,11 @@
           <a href="homepage.html" class="navbar-brand"></a>
 
           <ul class="nav d-none d-lg-flex">
-          <li class="nav-item"><a class="nav-link text-white active" href="add_income.html">Add Income</a></li>
-          <li class="nav-item"><a class="nav-link text-white active" href="add_expense.html">Add Expense</a></li>
-          <li class="nav-item"><a class="nav-link text-white active" href="dashboard.html">View Balance</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="log_in.html">Settings</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="sign_up.html">Log out</a></li>
+          <li class="nav-item"><a class="nav-link text-white active" href="add_income.php">Add Income</a></li>
+          <li class="nav-item"><a class="nav-link text-white active" href="add_expense.php">Add Expense</a></li>
+          <li class="nav-item"><a class="nav-link text-white active" href="dashboard.php">View Balance</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="settings.html">Settings</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="logout.php">Log out</a></li>
           </ul>
 
           <div class="hamburger d-lg-none">
@@ -47,11 +59,11 @@
         </svg>
       </button>
       <ul>
-        <li><a href="add_income.html">Add Income</a></li>
-        <li><a href="add_expense.html">Add Expense</a></li>
-        <li><a href="dashboard.html">View Balance</a></li>
-        <li><a href="log_in.html">Settings</a></li>
-        <li><a href="sign_up.html">Log out</a></li>
+        <li><a href="add_income.php">Add Income</a></li>
+        <li><a href="add_expense.php">Add Expense</a></li>
+        <li><a href="dashboard.php">View Balance</a></li>
+        <li><a href="log_in.php">Settings</a></li>
+        <li><a href="logout.php">Log out</a></li>
       </ul>
     </nav>
 </header>

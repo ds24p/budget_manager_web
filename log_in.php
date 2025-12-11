@@ -1,3 +1,64 @@
+<?php
+session_start();
+
+if ((isset($_SESSION['logged'])) && ($_SESSION['logged'] == true)) {
+    header('Location: dashboard.php');
+    exit();
+}
+
+$error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email']) && isset($_POST['password'])) {
+    
+    require_once "connect.php";
+    mysqli_report(MYSQLI_REPORT_STRICT);
+    
+    try {
+        $connection = new mysqli($host, $db_user, $db_password, $db_name);
+        
+        if ($connection->connect_errno != 0) {
+            throw new Exception(mysqli_connect_errno());
+        } else {
+            $email = trim($_POST['email']);
+            $password = $_POST['password'];
+            
+            $email = htmlentities($email, ENT_QUOTES, "UTF-8");
+            
+            $stmt = $connection->prepare("SELECT id, username, password, email FROM users WHERE email = ?");
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            
+            if ($result->num_rows > 0) {
+                $row = $result->fetch_assoc();
+                
+                if (password_verify($password, $row['password'])) {
+                    $_SESSION['logged'] = true;
+                    $_SESSION['user_id'] = $row['id'];
+                    $_SESSION['username'] = $row['username'];
+                    $_SESSION['email'] = $row['email'];
+                    
+                    $stmt->close();
+                    $connection->close();
+                    
+                    header('Location: dashboard.php');
+                    exit();
+                } else {
+                    $error = 'Invalid email or password.';
+                }
+            } else {
+                $error = 'Invalid email or password.';
+            }
+            
+            $stmt->close();
+            $connection->close();
+        }
+    } catch (Exception $e) {
+        $error = 'Server error! Please try again later.';
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -20,9 +81,9 @@
           <a href="homepage.html" class="navbar-brand"></a>
 
           <ul class="nav d-none d-lg-flex">
-            <li class="nav-item"><a class="nav-link text-white active" href="homepage.html">Home</a></li>
-            <li class="nav-item"><a class="nav-link text-white" href="log_in.html">Log In</a></li>
-            <li class="nav-item"><a class="nav-link text-white" href="sign_up.html">Sign Up</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="homepage.php">Home</a></li>
+            <li class="nav-item"><a class="nav-link text-white active" href="log_in.php">Log In</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="sign_up.php">Sign Up</a></li>
           </ul>
 
           <div class="hamburger d-lg-none">
@@ -45,9 +106,9 @@
         </svg>
       </button>
       <ul>
-        <li><a href="homepage.html">Home</a></li>
-        <li><a href="log_in.html">Log In</a></li>
-        <li><a href="sign_up.html">Sign Up</a></li>
+        <li><a href="homepage.php">Home</a></li>
+        <li><a href="log_in.php">Log In</a></li>
+        <li><a href="sign_up.php">Sign Up</a></li>
       </ul>
     </nav>
 
@@ -56,12 +117,13 @@
         <h1 class="display-5 fw-bold">Please sign in</h1>
 
         <div class="col-lg-8 mx-auto">
-          <form id="loginForm" novalidate>
+          <form method="POST" action="log_in.php">
             <div class="form-floating mb-3">
               <input
                 type="email"
                 class="form-control"
                 id="floatingInput"
+                name="email"
                 placeholder="name@example.com"
                 required
               />
@@ -74,6 +136,7 @@
                 class="form-control"
                 id="floatingPassword"
                 placeholder="Password"
+                name="password"
                 required
               />
               <label for="floatingPassword">Password</label>
@@ -91,9 +154,11 @@
               </label>
             </div>
 
-            <div id="errorMsg" class="text-danger mb-3" style="display: none;">
-              Invalid email or password.
-            </div>
+            <?php
+            if (!empty($error)) {
+                echo '<div class="text-danger mb-3">' . $error . '</div>';
+            }
+            ?>
 
             <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
               <button
@@ -109,7 +174,7 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="script_login.js"></script>
     <script src="menu.js"></script>
+    <script src="script_login.js"></script>
   </body>
 </html>
