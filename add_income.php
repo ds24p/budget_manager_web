@@ -173,5 +173,6 @@ try {
       crossorigin="anonymous"
     ></script>
     <script src="menu.js"></script>
+    <script src="validation_add_income.js"></script>
   </body>
 </html>
