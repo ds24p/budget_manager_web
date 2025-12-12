@@ -112,8 +112,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <a href="homepage.html" class="navbar-brand"></a>
         <ul class="nav d-none d-lg-flex">
           <li class="nav-item"><a class="nav-link text-white active" href="homepage.html">Home</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="log_in.html">Log In</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="sign_up.html">Sign Up</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="log_in.php">Log In</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="sign_up.php">Sign Up</a></li>
         </ul>
         <div class="hamburger d-lg-none">
           <button class="openMenu" aria-label="Open menu">
@@ -136,8 +136,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </button>
     <ul>
       <li><a href="homepage.html">Home</a></li>
-      <li><a href="log_in.html">Log In</a></li>
-      <li><a href="sign_up.html">Sign Up</a></li>
+      <li><a href="log_in.php">Log In</a></li>
+      <li><a href="sign_up.php">Sign Up</a></li>
     </ul>
   </nav>
 

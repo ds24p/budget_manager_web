@@ -2,7 +2,7 @@
 session_start();
 
 if (!isset($_SESSION['logged']) || $_SESSION['logged'] !== true) {
-    header('Location: log_in.php');
+    header('Location: homepage.html');
     exit();
 }
 
@@ -212,7 +212,7 @@ $_SESSION['form_token'] = $form_token;
           <li class="nav-item"><a class="nav-link text-white" href="add_income.php">Add Income</a></li>
           <li class="nav-item"><a class="nav-link text-white active" href="add_expense.php">Add Expense</a></li>
           <li class="nav-item"><a class="nav-link text-white" href="dashboard.php">View Balance</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="settings.php">Settings</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="settings.html">Settings</a></li>
           <li class="nav-item"><a class="nav-link text-white" href="logout.php">Log out</a></li>
           </ul>
 
@@ -239,7 +239,7 @@ $_SESSION['form_token'] = $form_token;
         <li><a href="add_income.php">Add Income</a></li>
         <li><a href="add_expense.php">Add Expense</a></li>
         <li><a href="dashboard.php">View Balance</a></li>
-        <li><a href="settings.php">Settings</a></li>
+        <li><a href="settings.html">Settings</a></li>
         <li><a href="logout.php">Log out</a></li>
       </ul>
     </nav>

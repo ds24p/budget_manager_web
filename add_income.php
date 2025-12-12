@@ -8,6 +8,14 @@ if (!isset($_SESSION['logged']) || $_SESSION['logged'] !== true) {
 
 require_once 'connect.php';
 
+$success = '';
+$errors = [];
+$user_categories = [];
+
+if (isset($_GET['success']) && $_GET['success'] == '1') {
+    $success = "Income added successfully!";
+}
+
 try {
     $db = new mysqli($host, $db_user, $db_password, $db_name);
     
@@ -16,53 +24,138 @@ try {
     } else {
         $user_id = $_SESSION['user_id'];
         
-        $query = "SELECT id, name FROM incomes_category_assigned_to_users WHERE user_id = '$user_id'";
-        $result = $db->query($query);
-        
-        if (!$result) {
-            throw new Exception($db->error);
-        }
-        
-        $categories = [];
+        $stmt = $db->prepare("SELECT id, name FROM incomes_category_assigned_to_users WHERE user_id = ?");
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
         while ($row = $result->fetch_assoc()) {
-            $categories[] = $row;
+            $user_categories[] = $row;
         }
-        
-        $result->free();
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $amount = $_POST['amount'];
-            $date = $_POST['date'];
-            $category_id = $_POST['category'];
-            $comment = $_POST['comment'];
-            
-            if (!empty($amount) && !empty($date) && !empty($category_id)) {
-                $amount = $db->real_escape_string($amount);
-                $date = $db->real_escape_string($date);
-                $category_id = $db->real_escape_string($category_id);
-                $comment = $db->real_escape_string($comment);
-                
-                $insert_query = "INSERT INTO incomes (user_id, income_category_assigned_to_user_id, amount, date_of_income, income_comment) 
-                                VALUES ('$user_id', '$category_id', '$amount', '$date', '$comment')";
-                
-                if ($db->query($insert_query)) {
-                    $_SESSION['success_message'] = 'Income added successfully!';
-                    header('Location: dashboard.php');
-                    exit();
-                } else {
-                    $error_message = 'Error adding income. Please try again.';
-                }
-            } else {
-                $error_message = 'Please fill in all required fields.';
-            }
-        }
+        $stmt->close();
         
         $db->close();
     }
 } catch (Exception $e) {
-    echo '<span style="color:red;">Server error! Please try again later.</span>';
-    echo '<br>Error info: ' . $e->getMessage();
+    $errors['general'] = 'Failed loading categories.';
 }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!isset($_POST['form_token']) || !isset($_SESSION['form_token']) || 
+        $_POST['form_token'] !== $_SESSION['form_token']) {
+        header('Location: add_income.php');
+        exit();
+    }
+    
+    $validation_ok = true;
+    
+    $amount = trim($_POST['amount']);
+    $date = trim($_POST['date']);
+    $category_id = trim($_POST['category']);
+    $comment = isset($_POST['comment']) ? trim($_POST['comment']) : '';
+    
+    if (empty($amount)) {
+        $validation_ok = false;
+        $errors['amount'] = "Amount is required.";
+    } elseif (!is_numeric($amount) || $amount <= 0) {
+        $validation_ok = false;
+        $errors['amount'] = "Amount must be a number bigger than 0";
+    } elseif ($amount > 999999.99) {
+        $validation_ok = false;
+        $errors['amount'] = "Amount is too large.";
+    }
+    
+    if (empty($date)) {
+        $validation_ok = false;
+        $errors['date'] = "Date is required.";
+    } else {
+        $date_obj = DateTime::createFromFormat('Y-m-d', $date);
+        if (!$date_obj) {
+            $validation_ok = false;
+            $errors['date'] = "Invalid date format.";
+        } else {
+            $today = new DateTime();
+            $today->setTime(0, 0, 0);
+            $date_obj->setTime(0, 0, 0);
+            if ($date_obj > $today) {
+                $validation_ok = false;
+                $errors['date'] = "Date cannot be in the future.";
+            }
+        }
+    }
+    
+    if (empty($category_id)) {
+        $validation_ok = false;
+        $errors['category'] = "Category is required.";
+    } elseif (!is_numeric($category_id)) {
+        $validation_ok = false;
+        $errors['category'] = "Invalid category.";
+    }
+    
+    if (!empty($comment) && strlen($comment) > 100) {
+        $validation_ok = false;
+        $errors['comment'] = "Comment is too long (max 100 characters).";
+    }
+    
+    if ($validation_ok) {
+        try {
+            $connection = new mysqli($host, $db_user, $db_password, $db_name);
+            
+            if ($connection->connect_errno != 0) {
+                throw new Exception(mysqli_connect_errno());
+            }
+            
+            $user_id = $_SESSION['user_id'];
+            
+            $stmt = $connection->prepare("SELECT id FROM incomes_category_assigned_to_users WHERE id = ? AND user_id = ?");
+            $stmt->bind_param("ii", $category_id, $user_id);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            if ($result->num_rows == 0) {
+                $validation_ok = false;
+                $errors['category'] = "Invalid category selected.";
+            }
+            $stmt->close();
+            
+            if ($validation_ok) {
+                $stmt = $connection->prepare(
+                    "INSERT INTO incomes (user_id, income_category_assigned_to_user_id, amount, date_of_income, income_comment) 
+                     VALUES (?, ?, ?, ?, ?)"
+                );
+                $stmt->bind_param("iidss", $user_id, $category_id, $amount, $date, $comment);
+                
+                if ($stmt->execute()) {
+                    unset($_SESSION['form_token']);
+                    header('Location: add_income.php?success=1');
+                    exit();
+                } else {
+                    throw new Exception($connection->error);
+                }
+                
+                $stmt->close();
+            }
+            
+            $connection->close();
+            
+        } catch (Exception $e) {
+            $errors['general'] = 'Server error! Please try again later.';
+        }
+    }
+    
+    if (!$validation_ok) {
+        $_SESSION['form_data'] = [
+            'amount' => $amount,
+            'date' => $date,
+            'category_id' => $category_id,
+            'comment' => $comment
+        ];
+    }
+}
+
+$form_data = isset($_SESSION['form_data']) ? $_SESSION['form_data'] : [];
+unset($_SESSION['form_data']);
+
+$form_token = bin2hex(random_bytes(32));
+$_SESSION['form_token'] = $form_token;
 ?>
 
 <!DOCTYPE html>
@@ -83,14 +176,14 @@ try {
     <header>
       <nav class="navbar-custom" aria-label="Main navigation">
         <div class="container d-flex justify-content-between align-items-center">
-          <a href="homepage.php" class="navbar-brand"></a>
+          <a href="dashboard.php" class="navbar-brand"></a>
 
           <ul class="nav d-none d-lg-flex">
             <li class="nav-item"><a class="nav-link text-white active" href="add_income.php">Add Income</a></li>
-            <li class="nav-item"><a class="nav-link text-white active" href="add_expense.php">Add Expense</a></li>
-            <li class="nav-item"><a class="nav-link text-white active" href="dashboard.php">View Balance</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="add_expense.php">Add Expense</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="dashboard.php">View Balance</a></li>
             <li class="nav-item"><a class="nav-link text-white" href="settings.php">Settings</a></li>
-            <li class="nav-item"><a class="nav-link text-white" href="log_out.php">Log out</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="logout.php">Log out</a></li>
           </ul>
 
           <div class="hamburger d-lg-none">
@@ -121,58 +214,121 @@ try {
       </ul>
     </nav>
 
-    <div class="container">
-      <div class="budget-hero text-center">
+    <main class="container">
+      <section class="budget-hero text-center">
         <h1 class="display-5 fw-bold">Add Income</h1>
-        <div class="col-lg-6 mx-auto">
+        <div class="col-lg-8 mx-auto">
           
-          <?php if (isset($error_message)): ?>
-            <div class="alert alert-danger mt-3" role="alert">
-              <?php echo $error_message; ?>
+          <?php if (!empty($success)): ?>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+              <?php echo htmlspecialchars($success); ?>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
           <?php endif; ?>
 
-          <form method="POST" action="add_income.php" class="mt-4">
-            <div class="mb-3 text-start">
-              <label for="amount" class="form-label">Amount *</label>
-              <input type="number" class="form-control" id="amount" name="amount" step="0.01" required placeholder="Enter amount">
+          <?php if (isset($errors['general'])): ?>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+              <?php echo htmlspecialchars($errors['general']); ?>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
+          <?php endif; ?>
 
-            <div class="mb-3 text-start">
-              <label for="date" class="form-label">Date *</label>
-              <input type="date" class="form-control" id="date" name="date" value="<?php echo date('Y-m-d'); ?>" required>
-            </div>
+          <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <form method="POST" action="add_income.php" id="incomeForm" class="needs-validation" novalidate>
+              <input type="hidden" name="form_token" value="<?php echo htmlspecialchars($form_token); ?>">
+              
+              <div class="mb-3">
+                <label for="amount" class="form-label">Amount (€)</label>
+                <input
+                  type="number"
+                  class="form-control <?php echo isset($errors['amount']) ? 'is-invalid' : ''; ?>"
+                  id="amount"
+                  name="amount"
+                  placeholder="Enter amount"
+                  required
+                  min="0.01"
+                  step="0.01"
+                  value="<?php echo isset($form_data['amount']) ? htmlspecialchars($form_data['amount']) : ''; ?>"
+                />
+                <?php if (isset($errors['amount'])): ?>
+                  <div class="invalid-feedback d-block">
+                    <?php echo htmlspecialchars($errors['amount']); ?>
+                  </div>
+                <?php else: ?>
+                  <div class="invalid-feedback">Please enter a valid amount.</div>
+                <?php endif; ?>
+              </div>
 
-            <div class="mb-3 text-start">
-              <label for="category" class="form-label">Category *</label>
-              <select class="form-select" id="category" name="category" required>
-                <option value="">Select category...</option>
-                <?php foreach ($categories as $cat): ?>
-                  <option value="<?php echo $cat['id']; ?>"><?php echo htmlspecialchars($cat['name']); ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
+              <div class="mb-3">
+                <label for="date" class="form-label">Date</label>
+                <input 
+                  type="date" 
+                  class="form-control <?php echo isset($errors['date']) ? 'is-invalid' : ''; ?>" 
+                  id="date" 
+                  name="date"
+                  required
+                  max="<?php echo date('Y-m-d'); ?>"
+                  value="<?php echo isset($form_data['date']) ? htmlspecialchars($form_data['date']) : date('Y-m-d'); ?>"
+                />
+                <?php if (isset($errors['date'])): ?>
+                  <div class="invalid-feedback d-block">
+                    <?php echo htmlspecialchars($errors['date']); ?>
+                  </div>
+                <?php else: ?>
+                  <div class="invalid-feedback">Please select a date.</div>
+                <?php endif; ?>
+              </div>
 
-            <div class="mb-3 text-start">
-              <label for="comment" class="form-label">Comment (optional)</label>
-              <textarea class="form-control" id="comment" name="comment" rows="3" placeholder="Add a note..."></textarea>
-            </div>
+              <div class="mb-3">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select <?php echo isset($errors['category']) ? 'is-invalid' : ''; ?>" id="category" name="category" required>
+                  <option value="" disabled <?php echo empty($form_data['category_id']) ? 'selected' : ''; ?>>Select category</option>
+                  <?php foreach ($user_categories as $category): ?>
+                    <option value="<?php echo $category['id']; ?>" <?php echo (isset($form_data['category_id']) && $form_data['category_id'] == $category['id']) ? 'selected' : ''; ?>>
+                      <?php echo htmlspecialchars($category['name']); ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['category'])): ?>
+                  <div class="invalid-feedback d-block">
+                    <?php echo htmlspecialchars($errors['category']); ?>
+                  </div>
+                <?php else: ?>
+                  <div class="invalid-feedback">Please select a category.</div>
+                <?php endif; ?>
+              </div>
 
-            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+              <div class="mb-3">
+                <label for="comment" class="form-label">Comment (optional)</label>
+                <textarea 
+                  class="form-control <?php echo isset($errors['comment']) ? 'is-invalid' : ''; ?>" 
+                  id="comment" 
+                  name="comment"
+                  rows="3" 
+                  placeholder="Add a comment about this income..."
+                  maxlength="100"
+                ><?php echo isset($form_data['comment']) ? htmlspecialchars($form_data['comment']) : ''; ?></textarea>
+                <small class="text-muted">Maximum 100 characters</small>
+                <?php if (isset($errors['comment'])): ?>
+                  <div class="invalid-feedback d-block">
+                    <?php echo htmlspecialchars($errors['comment']); ?>
+                  </div>
+                <?php endif; ?>
+              </div>
+
               <button type="submit" class="btn btn-primary">Add Income</button>
-              <a href="dashboard.php" class="btn btn-secondary">Cancel</a>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
 
     <script
       src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
       integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
       crossorigin="anonymous"
     ></script>
+    <script src="income-form-validation.js"></script>
     <script src="menu.js"></script>
-    <script src="validation_add_income.js"></script>
   </body>
 </html>
