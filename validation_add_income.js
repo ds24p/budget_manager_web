@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const form = document.querySelector('form[action="add_income.php"]');
+    const form = document.getElementById('incomeForm');
     
     if (!form) return;
 
@@ -13,13 +13,10 @@ document.addEventListener('DOMContentLoaded', function() {
         input.classList.remove('is-valid');
         
         let feedback = input.parentElement.querySelector('.invalid-feedback');
-        if (!feedback) {
-            feedback = document.createElement('div');
-            feedback.className = 'invalid-feedback';
-            input.parentElement.appendChild(feedback);
+        if (feedback && !feedback.classList.contains('d-block')) {
+            feedback.textContent = message;
+            feedback.classList.add('d-block');
         }
-        feedback.textContent = message;
-        feedback.style.display = 'block';
     }
 
     function clearError(input) {
@@ -27,8 +24,8 @@ document.addEventListener('DOMContentLoaded', function() {
         input.classList.add('is-valid');
         
         let feedback = input.parentElement.querySelector('.invalid-feedback');
-        if (feedback) {
-            feedback.style.display = 'none';
+        if (feedback && feedback.classList.contains('d-block')) {
+            feedback.classList.remove('d-block');
         }
     }
 
@@ -133,6 +130,8 @@ document.addEventListener('DOMContentLoaded', function() {
     form.addEventListener('submit', function(event) {
         event.preventDefault();
         event.stopPropagation();
+
+        form.classList.remove('was-validated');
 
         const isAmountValid = validateAmount();
         const isDateValid = validateDate();

@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email']) && isset($_P
           <a href="homepage.html" class="navbar-brand"></a>
 
           <ul class="nav d-none d-lg-flex">
-            <li class="nav-item"><a class="nav-link text-white" href="homepage.php">Home</a></li>
+            <li class="nav-item"><a class="nav-link text-white" href="homepage.html">Home</a></li>
             <li class="nav-item"><a class="nav-link text-white active" href="log_in.php">Log In</a></li>
             <li class="nav-item"><a class="nav-link text-white" href="sign_up.php">Sign Up</a></li>
           </ul>
@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email']) && isset($_P
         </svg>
       </button>
       <ul>
-        <li><a href="homepage.php">Home</a></li>
+        <li><a href="homepage.html">Home</a></li>
         <li><a href="log_in.php">Log In</a></li>
         <li><a href="sign_up.php">Sign Up</a></li>
       </ul>

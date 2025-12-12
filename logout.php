@@ -5,6 +5,6 @@ $_SESSION = array();
 
 session_destroy();
 
-header('Location: homepage.php');
+header('Location: homepage.html');
 exit();
 ?>
